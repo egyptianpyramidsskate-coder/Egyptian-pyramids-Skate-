@@ -127,7 +127,7 @@ function resize(){
   turned=!!(playing&&touch&&(mode==='landscape')!==(iw>ih));
   W=turned?ih:iw;H=turned?iw:ih;
   if(playing&&!touch&&mode==='portrait')W=Math.min(iw,ih*9/16);
-  D=Math.min(devicePixelRatio||1,1.25);cv.width=W*D;cv.height=H*D;
+  D=Math.min(devicePixelRatio||1,1.15);cv.width=Math.max(1,W*D|0);cv.height=Math.max(1,H*D|0);
   const st=$('stage').style;st.width=W+'px';st.height=H+'px';st.transform='translate(-50%,-50%)'+(turned?' rotate(90deg)':'');st.setProperty('--u',Math.min(H,W*1.1)/100+'px');
 }
 addEventListener('resize',resize);resize();
@@ -193,7 +193,7 @@ function updateDay(){
 /* ---------- الصوت (Web Audio) ---------- */
 let AC,master,sand,sandF,wind,windF,muted=false;
 function initAudio(){
-  if(AC){AC.resume();return}
+  if(AC){try{if(AC.state==='suspended')AC.resume()}catch(e){}return}
   try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:1;master.connect(AC.destination);
     const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     const layer=(type,f)=>{const n=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();n.buffer=b;n.loop=true;fl.type=type;fl.frequency.value=f;g.gain.value=0;n.connect(fl);fl.connect(g);g.connect(master);n.start();return[g.gain,fl.frequency]};
@@ -208,7 +208,10 @@ function ambience(){
 }
 const mult=()=>clamp(combo,1,8);
 function trick(name,pts,n=1){combo+=n;comboT=5;const g=pts*mult();bonus+=g;$('pop').textContent=name+' +'+g;popT=1.4;tone(520,1040,.25,.07)}
-document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():AC.resume()});
+document.addEventListener('visibilitychange',()=>{
+  last=performance.now();acc=0;hold=false;touch0=null;
+  if(AC)document.hidden?AC.suspend():AC.resume();
+});
 
 function press(){if(state!=='play')return;initAudio();hold=true;held=0;buf=.13}
 function swipe(d){
@@ -232,12 +235,12 @@ function show(id){['menu','pause','settings','over'].forEach(n=>$(n).hidden=n!==
 function labels(){$('snd').textContent=muted?'الصوت والمؤثرات: OFF':'الصوت والمؤثرات: ON';$('land').className=mode==='landscape'?'on':'';$('port').className=mode==='portrait'?'on':''}
 function setMode(m){mode=m;try{localStorage.setItem('sandMode',m)}catch(e){}labels()}
 function start(){
-  playing=true;settingsFromPause=false;initAudio();reset();state='play';show('');$('pop').textContent='';resize();
+  playing=true;settingsFromPause=false;initAudio();reset();state='play';show('');$('pop').textContent='';resize();last=performance.now();acc=0;
   try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock(mode)).catch(()=>{})}catch(e){}
 }
 function pauseGame(){if(state!=='play')return;state='pause';hold=false;touch0=null;settingsFromPause=false;show('pause')}
-function resumeGame(){if(state!=='pause')return;state='play';show('');last=performance.now()}
-function toMenu(){playing=false;settingsFromPause=false;state='menu';reset();show('menu');$('pop').textContent='';try{screen.orientation.unlock();document.exitFullscreen().catch(()=>{})}catch(e){}resize()}
+function resumeGame(){if(state!=='pause')return;state='play';show('');last=performance.now();acc=0}
+function toMenu(){playing=false;settingsFromPause=false;state='menu';reset();show('menu');$('pop').textContent='';last=performance.now();acc=0;try{screen.orientation.unlock();document.exitFullscreen().catch(()=>{})}catch(e){}resize()}
 $('play').onclick=$('again').onclick=$('restart').onclick=start;
 $('pauseBtn').onclick=pauseGame;
 $('resume').onclick=resumeGame;
@@ -495,9 +498,16 @@ function draw(){
 }
 let last=performance.now(),acc=0;
 function loop(now){
-  const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;acc=Math.min(.05,acc+dt);
-  while(acc>=1/120){step(1/120);acc-=1/120}
-  draw();ambience();requestAnimationFrame(loop);
+  try{
+    const raw=(now-last)/1000;last=now;
+    const dt=raw>1?0:Math.min(.04,Math.max(0,raw));
+    acc=Math.min(.04,acc+dt);
+    let guard=0;
+    while(acc>=1/120&&guard<8){step(1/120);acc-=1/120;guard++}
+    if(guard>=8)acc=0;
+    draw();ambience();
+  }catch(e){acc=0}
+  requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 </script>
