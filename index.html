@@ -1,6 +1,19 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+  <script>
+/* إصلاح وقوف اللعبة بالعرض */
+(()=>{
+  const old=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(type,opts){
+    if(opts)delete opts.desynchronized;
+    return old.call(this,type,opts);
+  };
+  addEventListener('load',()=>{
+    addEventListener('resize',()=>{last=performance.now()-17});
+  });
+})();
+  </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>أهرامات مصر</title>
