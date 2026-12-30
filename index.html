@@ -2675,7 +2675,7 @@ emitHud(t = !1) {
 const e = performance.now();
 if (!t && e - this.lastHudEmit < 90) return;
 const i = this.lvConfig ? Math.min(100, Math.floor(Math.max(0, this.P.x) / this.lvConfig.goal * 100)) : 0, s = Math.round(E(this.popT, 0, 1) * 20) / 20, l = `${this.state}|${this.score}|${this.best}|${this.combo}|${this.stars}|${this.lv}|${i}|${this.popText}|${s}|${this.muted}|${this.endTitle}`;
-!t && l === this.lastHudKey || (this.lastHudEmit = e, this.lastHudKey = l, this.cb.onHudUpdate({
+!t && l === this.lastHudKey || (this.lastHudEmit = e, this.lastHudKey = l, dispatchEvent(new CustomEvent("eg-hud", { detail: this.state })), this.cb.onHudUpdate({
 state: this.state,
 score: this.score,
 best: this.best,
@@ -2696,7 +2696,7 @@ muted: this.muted
 }
 }, O = {
 star: '<svg viewBox="0 0 24 24" class="ic ic-star"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>',
-trophy: '<svg viewBox="0 0 24 24" class="ic"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>',
+trophy: '<svg viewBox="0 0 24 24" class="ic"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55-.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>',
 play: '<svg viewBox="0 0 24 24" class="ic ic-fill"><polygon points="6 3 20 12 6 21 6 3"/></svg>',
 flag: '<svg viewBox="0 0 24 24" class="ic"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
 bag: '<svg viewBox="0 0 24 24" class="ic"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
@@ -2834,6 +2834,107 @@ own: [...n.own, a.id],
 }
 document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", vt) : vt();
 })();
+</script>
+<style>
+@media (max-height:500px){.menu .logo{white-space:nowrap;font-size:36px!important;line-height:1.3!important;margin:0!important}.menu .sub{display:none}.menu .m-stack{gap:6px!important;margin-top:6px!important}.menu .m-btn{padding-top:7px!important;padding-bottom:7px!important;min-height:0!important;height:auto!important;font-size:14px!important}button.eg-cup{min-height:36px}}
+.eg-left{display:inline-flex;align-items:center;gap:8px}
+.eg-row-set{display:flex;flex-direction:column;gap:8px;width:100%}.eg-row-set>[data-act]{width:100%;margin:0}
+button.eg-cup{width:100%;min-height:42px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px}
+.eg-glass{background:rgba(35,18,48,.78);border:1px solid rgba(255,215,130,.4);color:#fff3dc;border-radius:999px;padding:6px 12px;font:600 13px system-ui,sans-serif;white-space:nowrap}
+.eg-back{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(12,5,20,.55);backdrop-filter:blur(6px)}
+.eg-card{width:min(340px,90%);max-height:94%;overflow:auto;border-radius:20px;padding:16px;text-align:center}
+.eg-card h3{margin:0 0 10px;color:#ffd574}.eg-card input{width:100%;box-sizing:border-box;padding:10px;border-radius:12px;border:1px solid #ffd574;background:#1d0f2b;color:#fff;text-align:center;font-size:16px;user-select:text;-webkit-user-select:text}
+.eg-card button{margin-top:10px;width:100%;padding:9px;border:0;border-radius:12px;background:linear-gradient(90deg,#f08a3c,#ffd97a);color:#2a1230;font-weight:700;font-size:15px}
+.eg-row{display:flex;justify-content:space-between;padding:3px 8px;font-size:14px}.eg-me{color:#ffd23f;font-weight:800;background:rgba(255,210,63,.12);border-radius:8px}
+</style>
+<script type="module">
+const firebaseConfig = {apiKey:"AIzaSyBZ1IT7KczM0gQtjePzUuQWjjt2I8fCBCE",authDomain:"egypt-skate.firebaseapp.com",projectId:"egypt-skate",storageBucket:"egypt-skate.firebasestorage.app",messagingSenderId:"200260956433",appId:"1:200260956433:web:468ed035258fe3934d1cb0",measurementId:"G-76R8KZCFJB"};
+const CDN = "https://www.gstatic.com/firebasejs/13.5.1/";
+const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const id = get("egId") || Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+put("egId", id);
+let name = get("egName"), F, db, offset = 0, loading = false, last = "";
+const stage = document.getElementById("stage"), ui = document.getElementById("ui");
+const el = (tag, cls, text, parent) => { const n = document.createElement(tag); n.className = cls; n.textContent = text; parent && parent.appendChild(n); return n; };
+// keep touches and keys inside our windows away from the game controls
+const guard = (n) => ["pointerdown","pointerup","click","touchstart","keydown","keyup"].forEach((t) => n.addEventListener(t, (e) => e.stopPropagation()));
+
+const badge = el("span", "eg-glass", "⚪ غير متصل");
+const cup = el("button", "eg-glass eg-cup", "🏆 لوحة المتصدرين"); cup.type = "button"; cup.title = "لوحة المتصدرين"; guard(cup); cup.onclick = () => board();
+// the menu is redrawn by the game, so put both back every time it appears
+const menu = () => {
+  const count = ui.querySelector(".menu-top > .muted"), set = ui.querySelector('.menu [data-act="settings"]');
+  if (count && badge.parentNode !== count) { count.classList.add("eg-left"); count.prepend(badge); }
+  if (set && !set.parentNode.classList.contains("eg-row-set")) { const row = el("div", "eg-row-set", ""); set.before(row); row.append(set, cup); }
+};
+new MutationObserver(menu).observe(ui, { childList: true, subtree: true }); menu();
+
+function modal(title) {
+  const back = el("div", "eg-back", "", stage), card = el("div", "eg-glass eg-card", "", back);
+  card.style.whiteSpace = "normal"; card.style.borderRadius = "20px"; guard(back);
+  el("h3", "", title, card);
+  return { back, card };
+}
+function askName() {
+  const { back, card } = modal("أهلاً بيك في أهرامات مصر");
+  const input = el("input", "", "", card); input.placeholder = "اكتب اسمك"; input.maxLength = 16;
+  const ok = el("button", "", "حفظ وبدء", card);
+  ok.onclick = () => { const v = input.value.trim(); if (!v) return input.focus(); name = v; put("egName", v); put("egJoined", String(Date.now())); back.remove(); sync(); };
+  input.onkeydown = (e) => { if (e.key === "Enter") ok.click(); };
+}
+function sync() {
+  if (!db || !name) return;
+  F.setDoc(F.doc(db, "players", id), { name, joinedAt: F.Timestamp.fromMillis(+get("egJoined") || Date.now()), highScore: Math.floor(+get("sandBest") || 0), lastSeen: F.serverTimestamp() }, { merge: true }).catch(() => {});
+}
+let open;
+async function board() {
+  open && open.remove();
+  const { back, card } = modal("🏆 أفضل 10 لاعبين"); open = back;
+  const list = el("div", "", "جارٍ التحميل…", card);
+  el("button", "", "إغلاق", card).onclick = () => back.remove();
+  if (!db) return void (list.textContent = "لوحة المتصدرين محتاجة إنترنت");
+  try {
+    const snap = await F.getDocs(F.query(F.collection(db, "players"), F.orderBy("highScore", "desc"), F.limit(10)));
+    list.textContent = snap.empty ? "لا توجد نتائج لسه" : "";
+    let i = 0;
+    snap.forEach((d) => { const r = el("div", "eg-row" + (d.id === id ? " eg-me" : ""), "", list); el("span", "", ++i + ". " + d.data().name, r); el("span", "", String(d.data().highScore), r); });
+    if (snap.metadata.fromCache) el("small", "", "نسخة محفوظة (بدون إنترنت)", list);
+  } catch { list.textContent = "تعذّر تحميل القائمة"; }
+}
+async function beat() {
+  if (!db || document.hidden) return;
+  if (!navigator.onLine) return void (badge.textContent = "⚪ غير متصل");
+  try {
+    const me = F.doc(db, "online_players", id);
+    await F.setDoc(me, { lastActive: F.serverTimestamp() });
+    const t = (await F.getDocFromServer(me)).data().lastActive.toMillis(); offset = t - Date.now();
+    const since = F.Timestamp.fromMillis(Date.now() + offset - 60000);
+    const c = await F.getCountFromServer(F.query(F.collection(db, "online_players"), F.where("lastActive", ">", since)));
+    badge.textContent = "🟢 متصل الآن: " + c.data().count;
+  } catch { badge.textContent = "⚪ غير متصل"; }
+}
+async function connect() {
+  if (db || loading) return; loading = true;
+  try {
+    const [A, S] = await Promise.all([import(CDN + "firebase-app.js"), import(CDN + "firebase-firestore.js")]);
+    F = S; F.setLogLevel("silent");
+    db = F.initializeFirestore(A.initializeApp(firebaseConfig), { localCache: F.persistentLocalCache() });
+    sync(); beat();
+  } catch {}
+  loading = false;
+}
+addEventListener("eg-hud", (e) => {
+  if (e.detail === last) return; last = e.detail;
+  if (last === "over" || last === "win") setTimeout(() => { sync(); if (last === "over") board(); }, 700);
+  if (last === "play") open && open.remove();
+});
+addEventListener("online", () => { connect().then(() => { sync(); beat(); }); });
+addEventListener("offline", () => { badge.textContent = "⚪ غير متصل"; });
+document.addEventListener("visibilitychange", () => beat());
+setInterval(beat, 20000);
+connect();
+if (!name) setTimeout(askName, 3200);
 </script>
 </body>
 </html>
