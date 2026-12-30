@@ -1542,15 +1542,61 @@ y: this.dune(l) - e - Math.sin(s / Math.max(1, i - 1) * Math.PI) * 40
 });
 }
 }
+// ---------- Patterns ----------
+pickType(rnd, t) {
+const Z = [["كثبان متموجة", "dunes", "glide"], ["وادي الحفر", "pits", "valley"], ["منصات القفز", "kickers", "jump"], ["طريق القضبان", "rails", "grind"], ["منحدر الكنوز", "treasure", "dunes"]];
+const all = ["glide", "jump", "grind", "valley", "dunes", "pits", "kickers", "rails", "treasure"], n = this.count;
+const style = this.lv ? (this.lv - 1) % 6 - 1 : n < 4 ? -1 : (n - 4) / 4 % 5 | 0;
+const name = style < 0 ? "تشكيلة متنوعة" : Z[style][0];
+(this.lv ? n === 0 : n >= 4 && (n - 4) % 4 === 0) && this.zones.push({ x: this.lv ? 250 : t, name });
+if (style >= 0) return this.lv && n === 0 ? "glide" : Z[style][1 + n % 2];
+if (n < 4) return all[n];
+let p = all[rnd() * all.length | 0];
+return p === this.lastType ? all[(all.indexOf(p) + 1) % all.length] : p;
+}
+extraChunk(p, t, h, g, P, y, rnd, e) {
+const ok = (x) => !e || x < e.goal - 700;
+const pit = (x) => ok(x) && this.feats.push({ type: "pit", x, len: (165 + rnd() * 45) * g, depth: (72 + rnd() * 20) * P });
+if (p === "gorge") {
+const q = e ? Math.min(1, e.level / 60) : E(t / 6e4, 0, 1), len = 290 + 80 * q;
+this.addNode(900, -70), this.addNode(1200, 210 * h);
+this.feats.push({ type: "pit", x: t + 900 - len / 2, len, depth: 230 }), this.addStars(t + 780, 125, 5);
+} else if (p === "dunes") {
+for (let i = 0; i < 3; i++) this.addNode(420, (130 + rnd() * 40) * h), this.addNode(380, -55 * h);
+for (let i = 0; i < 3; i++) this.addStars(t + 250 + i * 800, 80, 4);
+} else if (p === "pits")
+this.addNode(1200, 130 * h), this.addNode(1200, 120 * h), pit(t + 600), pit(t + 1550), this.addStars(t + 500, 110, 5), this.addStars(t + 1450, 110, 5);
+else if (p === "kickers") {
+this.addNode(1700, 280 * h), this.addNode(1800, 290 * h);
+for (const x of [t + 500, t + 2300]) ok(x) && this.feats.push({ type: "ramp", x, len: 340, h: 112 }), this.addStars(x + 420, 135, 5);
+} else if (p === "rails") {
+const L = y * 0.75;
+this.addNode(1400, 90 * h), this.addNode(1400, 90 * h);
+for (const x of [t + 500, t + 500 + L + 650]) {
+if (!ok(x)) continue;
+const r = { type: "rail", x, len: L, y0: this.dune(x) - 85, y1: this.dune(x + L) - 85, wall: rnd() < 0.5 };
+this.feats.push(r);
+for (let i = 1; i < 5; i++) this.feats.push({ type: "star", x: x + i * L / 5, y: this.railY(r, x + i * L / 5) - 50 });
+}
+} else if (p === "treasure") {
+this.addNode(900, 260 * h), this.addNode(900, 120 * h);
+for (let i = 0; i < 4; i++) this.addStars(t + 200 + i * 400, i % 2 ? 130 : 55, 5);
+} else return !1;
+return !0;
+}
+// obstacle groups unlock gradually; every group is clearable with one jump
+pushGroup(x, stage, rnd) {
+const G = [[["ob", 0]], [["ob", 0], ["ob", 80]], [["rock", 0]], [["rock", 0], ["ob", 90]], [["ob", 0], ["ob", 60], ["ob", 120]]];
+const i = rnd() < 0.5 ? stage : rnd() * (stage + 1) | 0;
+for (const [type, dx] of G[i]) this.feats.push({ type, x: x + dx, k: rnd() * 3 | 0 });
+}
 addChunk() {
 const t = this.nodes[this.nodes.length - 1].x, e = this.lvConfig, i = !!(e && t >= e.goal - 600), s = this.state === "win" || i;
 let l = this.lv ? this.lv * 7919 + this.count * 104729 : Math.floor(Math.random() * 2147483647);
-const o = () => this.lv ? (l = l * 16807 % 2147483647, l / 2147483647) : Math.random(), r = ["glide", "jump", "grind", "valley"];
-let p = r[this.count] || r[o() * 4 | 0];
-if (this.count > 3) {
-let C = 0;
-for (; p === this.lastType && C++ < 8; ) p = r[o() * 4 | 0];
-}
+const o = () => this.lv ? (l = l * 16807 % 2147483647, l / 2147483647) : Math.random();
+const p0 = this.pickType(o, t);
+// big gorge on a hilltop: levels 5+, or later in the open world
+const p = (e ? e.level >= 5 && this.count % 4 === 2 && t + 1500 < e.goal - 700 : this.count >= 6 && this.count % 5 === 1) ? "gorge" : p0;
 this.count++, this.lastType = p;
 const c = e ? e.difficulty : E(t / 9e4, 0, 1), h = e ? e.slopeScale : 1 + c * 0.25, g = e ? e.pitWidthScale : 1, P = e ? e.pitDepthScale : 1, y = e ? e.railLen : 820;
 if (s) {
@@ -1576,6 +1622,7 @@ x: t + 1140,
 len: (180 + o() * 60) * g,
 depth: (78 + o() * 24) * P
 }), this.addStars(t + 650, 35, 8);
+else if (this.extraChunk(p, t, h, g, P, y, o, e));
 else {
 this.addNode(1800, 90 * h);
 const C = {
@@ -1592,10 +1639,10 @@ const S = C.x + W * (y / 6);
 this.feats.push({ type: "star", x: S, y: this.railY(C, S) - 50 });
 }
 }
-const A = this.nodes[this.nodes.length - 1].x, H = e ? e.obstacleGap : 1200 - 460 * c, D = e ? e.obstacleChance : 0.2 + 0.45 * c;
+const A = this.nodes[this.nodes.length - 1].x, q2 = e ? Math.min(1, (e.level - 1) / 50) : E((t - 3e3) / 45e3, 0, 1), H = 1300 - 540 * q2, D = 0.3 + 0.6 * q2;
 for (let C = Math.max(t + 160, 2600); C < A - 260; C += 80) {
 if (e && Math.abs(C - e.goal) < 900) continue;
-!this.feats.some((S) => S.type === "rock" || S.type === "ob" ? Math.abs(C - S.x) < H : S.type === "pit" ? C > S.x - 680 && C < S.x + (S.len || 0) + 680 : S.type === "ramp" ? C > S.x - 650 && C < S.x + (S.len || 0) + 1100 : S.type === "rail" ? C > S.x - 650 && C < S.x + (S.len || 0) + 740 : !1) && o() < D && this.feats.push({ type: "ob", x: C, k: o() * 3 | 0 });
+!this.feats.some((S) => S.type === "rock" || S.type === "ob" ? Math.abs(C - S.x) < H : S.type === "pit" ? C > S.x - 680 && C < S.x + (S.len || 0) + 680 : S.type === "ramp" ? C > S.x - 650 && C < S.x + (S.len || 0) + 1100 : S.type === "rail" ? C > S.x - 650 && C < S.x + (S.len || 0) + 740 : !1) && o() < D && this.pushGroup(C, Math.min(4, q2 * 5 | 0), o);
 }
 if (e && e.level >= 35 && p === "jump" && o() < 0.35 + c * 0.4) {
 const C = t + 1880;
@@ -1614,7 +1661,7 @@ resetWorld() {
 this.nodes = [
 { x: -3e3, y: 0 },
 { x: 600, y: 0 }
-], this.feats = [], this.parts = [], this.trail = [], this.count = 0, this.lastType = "", this.segHint = 0, this.lastTrim = 0, this.score = 0, this.bonus = 0, this.combo = 0, this.comboT = 0, this.popT = 0, this.camTop = null, this.V = 720, this.hitstop = 0, this.shake = 0, this.P = this.emptyPlayer(), this.P.y = this.dune(0), this.dayKey = -1, this.generate();
+], this.feats = [], this.parts = [], this.trail = [], this.count = 0, this.zones = [], this.lastType = "", this.segHint = 0, this.lastTrim = 0, this.score = 0, this.bonus = 0, this.combo = 0, this.comboT = 0, this.popT = 0, this.camTop = null, this.V = 720, this.hitstop = 0, this.shake = 0, this.P = this.emptyPlayer(), this.P.y = this.dune(0), this.dayKey = -1, this.generate();
 }
 pushPart(t, e, i, s, l, o, r, p, c, h = 0, g = 0) {
 const P = this.partPool.pop();
@@ -1630,6 +1677,7 @@ this.trail.push({ x: t, y: e });
 // ---------- Day / Night ----------
 updateDay() {
 const t = Math.max(0, this.P.x), e = t / 32 | 0;
+if (this.state === "play" && this.zones.length && this.P.x > this.zones[0].x) this.popText = this.zones.shift().name, this.popT = 2, this.emitHud(!0);
 if (e === this.dayKey) return;
 this.dayKey = e;
 const i = t / 14e3, s = (i | 0) % 4, l = (s + 1) % 4, o = E(i % 1 - 0.4, 0, 0.6) / 0.6, r = o * o * (3 - 2 * o), p = this.day.c, c = ot[s], h = ot[l];
