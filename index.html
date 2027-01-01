@@ -1102,6 +1102,23 @@ localStorage.setItem("sandMode", t.mode);
 function $(t) {
 return t.toLocaleString("en-US");
 }
+// ---------- Ornaments: one motif per outfit / board, shared by game and shop ----------
+function egMotif(k, x, y, r) {
+const P = (...p) => "M" + p.map(([a, b]) => `${x + a * r} ${y + b * r}`).join("L"), C = `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+return [C, P([0, -1], [1, 1], [-1, 1]) + "Z", P([0, -1.2], [1, 0], [0, 1.2], [-1, 0]) + "Z", P([-1.3, .6], [-.4, -.6], [.4, .6], [1.3, -.6]),
+P([0, -.3], [-.6, -.9], [0, -1.4], [.6, -.9], [0, -.3], [0, 1.3]) + P([-.9, .1], [.9, .1]), P([0, -1.3], [.4, -.4], [1.3, -.4], [.6, .3], [.8, 1.2], [0, .7], [-.8, 1.2], [-.6, .3], [-1.3, -.4], [-.4, -.4]) + "Z",
+`M${x - 1.4 * r} ${y}q${.7 * r} ${-r} ${1.4 * r} 0t${1.4 * r} 0`, P([-1.4, 0], [0, -.8], [1.4, 0], [0, .8]) + "Z" + P([0, .8], [-.3, 1.5]), P([0, 1], [-1.3, -.6], [-.4, -.2], [0, -1.3], [.4, -.2], [1.3, -.6]) + "Z",
+`M${x + .5 * r} ${y - r}a${r} ${r} 0 1 0 0 ${2 * r}a${1.3 * r} ${1.3 * r} 0 0 1 0 ${-2 * r}Z`, P([-.6, -1.1], [-.6, 1.1]) + P([.6, -1.1], [.6, 1.1]), P([-1, -1], [0, 0], [1, -1]) + P([-1, .2], [0, 1.2], [1, .2]),
+C + P([0, -1.8], [0, -1.3]) + P([0, 1.3], [0, 1.8]) + P([-1.8, 0], [-1.3, 0]) + P([1.3, 0], [1.8, 0]), P([-1, -1], [1, -1], [1, 1], [-1, 1]) + "Z" + P([-.4, 0], [.4, 0]), P([0, 1.4], [0, -1.4]) + P([-1, -.6], [0, .2], [1, -.6]) + P([-1, .2], [0, 1], [1, .2])][k % 15];
+}
+const egLv = (k) => k < 3 ? 1 : k < 8 ? 2 : 3;
+// redraw the menu without losing the scroll position of the shop or level list
+function egSwap(root, html) {
+const id = () => { const l = root.querySelector(".scroll"), tab = root.querySelector(".seg-b.on"); return l ? l.className + (tab ? tab.textContent : "") : ""; };
+const before = id(), y = before ? root.querySelector(".scroll").scrollTop : 0;
+root.innerHTML = html;
+before && before === id() && (root.querySelector(".scroll").scrollTop = y);
+}
 function Tt({ outfit: t, className: e = "h-[72px] w-[72px]" }) {
 const { hatType: i, tunic: s, scarf: l, skin: o, accent: r, ink: p, aura: c } = t;
 return /* @__PURE__ */ m(
@@ -1156,6 +1173,8 @@ strokeWidth: "3.5",
 strokeLinecap: "round"
 }
 ),
+...[1, 2, 3].slice(0, egLv(+t.id.slice(1))).map((n) => m("path", { d: `M${44 - 5 - n * 4} 58Q44 ${62 + n * 8} ${44 + 5 + n * 4} 58`, fill: "none", stroke: n === 2 ? l : r, strokeWidth: 3.4 })),
+m("rect", { x: "27", y: "76", width: "34", height: "4", fill: r }),
 /* @__PURE__ */ m("rect", { x: "40", y: "49", width: "8", height: "9", rx: "3", fill: o }),
 /* @__PURE__ */ m("circle", { cx: "44", cy: "40", r: "11", fill: o }),
 /* @__PURE__ */ m(
@@ -1229,7 +1248,9 @@ strokeWidth: "2.3",
 strokeLinecap: "round",
 opacity: "0.95"
 }
-), /* @__PURE__ */ m("polygon", { points: "48,22 52,26 48,30 44,26", fill: t.trim, opacity: "0.9" }))
+), m("circle", { cx: "48", cy: "28", r: "8", fill: t.trim }),
+m("path", { d: egMotif(+t.id.slice(1), 48, 28, 4), fill: "none", stroke: t.deck, strokeWidth: 2 }),
+/* @__PURE__ */ m("polygon", { opacity: 0, points: "48,22 52,26 48,30 44,26", fill: t.trim, opacity: "0.9" }))
 );
 }
 var K = Math.PI * 2, et = 0.08, at = [
@@ -1312,7 +1333,7 @@ night: 0
 }), v(this, "P", this.emptyPlayer()), v(this, "AC", null), v(this, "master", null), v(this, "sand", null), v(this, "sandF", null), v(this, "wind", null), v(this, "windF", null), v(this, "muted", !1), v(this, "touch0", null), v(this, "resize", () => {
 const o = window.innerWidth, r = window.innerHeight, p = window.matchMedia("(pointer:coarse)").matches;
 if (!o || !r) return;
-this.turned = !!(this.playing && p && this.mode === "landscape" != o > r), this.W = this.turned ? r : o, this.H = this.turned ? o : r, this.playing && !p && this.mode === "portrait" && (this.W = Math.min(o, r * 9 / 16)), this.D = Math.min(window.devicePixelRatio || 1, p ? 1.25 : 1.5, Math.sqrt(1e6 / Math.max(1, this.W * this.H))), this.cv.width = Math.max(1, Math.floor(this.W * this.D)), this.cv.height = Math.max(1, Math.floor(this.H * this.D));
+this.turned = !!(this.playing && p && this.mode === "landscape" != o > r), this.W = this.turned ? r : o, this.H = this.turned ? o : r, this.playing && !p && this.mode === "portrait" && (this.W = Math.min(o, r * 9 / 16)), this.D = Math.min(window.devicePixelRatio || 1, p ? 1.25 : 1.5, Math.sqrt((p ? 7e5 : 1e6) / Math.max(1, this.W * this.H))) * (this.q || (this.q = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3 ? 0.82 : 1)), this.cv.width = Math.max(1, Math.floor(this.W * this.D)), this.cv.height = Math.max(1, Math.floor(this.H * this.D));
 const c = this.stageEl.style;
 c.width = `${this.W}px`, c.height = `${this.H}px`, c.transform = `translate(-50%,-50%)${this.turned ? " rotate(90deg)" : ""}`, c.setProperty("--u", `${Math.min(this.H, this.W * 1.1) / 100}px`), this.skyGrad = null, this.skyGradKey = "", this.fogCache.clear(), this.hillsCache.clear(), this.lastFogKeyW = this.W, this.needsPauseDraw = !0;
 }), v(this, "onVisibility", () => {
@@ -1352,7 +1373,7 @@ p && (o.preventDefault(), this.swipe(p));
 }), v(this, "onKeyUp", (o) => {
 o.code === "Space" && (this.hold = !1);
 }), v(this, "mult", () => E(this.combo, 1, 8)), v(this, "loop", (o) => {
-this.rafId = requestAnimationFrame(this.loop);
+this.rafId = requestAnimationFrame(this.loop), this.tune(o);
 const r = Math.min(0.05, Math.max(0, (o - this.lastNow) / 1e3));
 for (this.lastNow = o, this.lastFrameDt = Math.max(1e-3, r), this.acc = Math.min(0.05, this.acc + r); this.acc >= 1 / 120; )
 this.step(1 / 120), this.acc -= 1 / 120;
@@ -2016,13 +2037,22 @@ const l = this.ctx;
 l.beginPath(), l.arc(t, e, i, 0, K), l.fillStyle = s, l.fill();
 }
 glow(t, e, i, s, l) {
-const o = this.ctx, r = o.createRadialGradient(t, e, 0, t, e, i);
-r.addColorStop(0, s), r.addColorStop(1, l), o.fillStyle = r, o.fillRect(t - i, e - i, i * 2, i * 2);
+const map = this.glows || (this.glows = new Map()), key = s + l;
+let img = map.get(key);
+if (!img) {
+map.size > 60 && map.clear(), img = document.createElement("canvas"), img.width = img.height = 128;
+const x = img.getContext("2d"), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+g.addColorStop(0, s), g.addColorStop(1, l), x.fillStyle = g, x.fillRect(0, 0, 128, 128), map.set(key, img);
+}
+this.ctx.drawImage(img, t - i, e - i, i * 2, i * 2);
 }
 fog(t, e, i) {
-const s = this.ctx, l = Math.round(i * 50) / 50, o = Math.round(t), r = Math.round(e), p = `${o}|${r}|${l}`;
-let c = this.fogCache.get(p);
-c || (this.fogCache.size > 24 && this.fogCache.clear(), c = s.createLinearGradient(0, o - r, 0, o + r), c.addColorStop(0, "#eaa06c00"), c.addColorStop(0.5, `rgba(234,160,108,${l})`), c.addColorStop(1, "#eaa06c00"), this.fogCache.set(p, c)), s.fillStyle = c, s.fillRect(0, o - r, this.W, r * 2);
+if (!this.fogImg) {
+const f = this.fogImg = document.createElement("canvas"), x = f.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 64);
+f.width = 4, f.height = 64, g.addColorStop(0, "#eaa06c00"), g.addColorStop(0.5, "#eaa06c"), g.addColorStop(1, "#eaa06c00"), x.fillStyle = g, x.fillRect(0, 0, 4, 64);
+}
+const c = this.ctx;
+c.globalAlpha = Math.max(0, Math.min(1, i)), c.drawImage(this.fogImg, 0, t - e, this.W, e * 2), c.globalAlpha = 1;
 }
 hills(t, e, i, s, l) {
 const o = this.ctx, r = Math.round(e), p = Math.round(i), c = `${r}|${p}|${l}`;
@@ -2571,6 +2601,39 @@ const l = -126;
 this.dot(14, l, 16, "rgba(255, 204, 64, 0.35)"), this.dot(14, l, 10.5, "#ff4d2e"), this.dot(14, l, 7.5, "#ffe066"), this.curve([-4, l, 4, l - 12, 24, l - 12, 32, l], "#ffe066", 2.8), this.curve([2, -82, 12, -74, 21, -74, 24, -82], "#ffe066", 4.5);
 } else e === 14 && (this.shape([0, -76, 2, -104, 12, -112, 26, -102, 14, -97, 11, -76], t.scarf), this.shape([6, -108, 9, -136, 17, -138, 21, -108], "#fff7d6"), this.shape([2, -106, 22, -104, 26, -112, 19, -112, 15, -109, 2, -112], "#ff5c47"), this.spark(14, -142, 9 + Math.sin(this.time * 7) * 2.5), this.dot(25, -109, 3.5, "#fff6b8"), this.curve([1, -82, 11, -72, 22, -72, 25, -83], "#ffd147", 5));
 }
+dress(l, k, h) {
+const c = this.ctx, lv = egLv(k), linen = lv > 1 ? "#f7ecd2" : l.tunic;
+// tunic
+this.curve([-11, -47 + h, -10, -62 + h, -4, -76 + h, 3, -83 + h, 9, -84 + h, 16, -79 + h, 15, -74 + h, 11, -66 + h, 7, -54 + h, 7, -45 + h, 2, -41 + h, -7, -42 + h, -11, -47 + h], l.tunic, 0, !0);
+// pleated apron and front sash
+this.shape([-11, -45 + h, 8, -45 + h, 13, -29, -5, -26], linen);
+this.shape([-1, -45 + h, 6, -45 + h, 9, -27, 2, -25], l.scarf);
+this.curve([2.5, -43 + h, 3.5, -37, 4.5, -32, 5.5, -28], l.accent, 1.8);
+// belt
+this.curve([-11, -46 + h, -5, -43 + h, 2, -43 + h, 8, -46 + h], l.accent, 4.5), this.dot(2.5, -43.5 + h, 2.6, l.scarf);
+// broad collar
+for (let n = lv; n >= 1; n--) c.beginPath(), c.arc(5, -84 + h, 3 + n * 3.6, 0.12 * Math.PI, 0.92 * Math.PI), c.strokeStyle = n === 2 ? l.scarf : l.accent, c.lineWidth = 3.2, c.lineCap = "butt", c.stroke();
+if (lv > 1) this.curve([-27, -22, -24, -24, -20, -24, -17, -22], l.accent, 2.8), this.curve([17, -22, 20, -24, 24, -24, 28, -22], l.accent, 2.8);
+}
+decorateBoard(o, k) {
+this.curve([-30, -10, -20, -10, 20, -10, 30, -10], o.trim, 1.6);
+this.dot(0, -10, 5, o.trim), this.stamp(k, 0, -10, 2.4, o.deck);
+for (const x of [-42, 43]) this.dot(x, -17, 2.6, o.trim);
+}
+stamp(k, x, y, r, color) {
+const c = this.ctx;
+c.strokeStyle = color, c.lineWidth = r * 0.5, c.lineCap = c.lineJoin = "round", c.stroke(new Path2D(egMotif(k, x, y, r)));
+}
+tune(now) {
+const d = now - this.tPrev;
+this.tPrev = now;
+if (this.state !== "play" || !(d < 100)) return;
+this.tSum = (this.tSum || 0) + d, this.tN = (this.tN || 0) + 1;
+if (this.tN < 90) return;
+// slow device: lower the drawing resolution one step
+this.tSum / this.tN > 19 && this.q > 0.5 && (this.q = (this.q || 1) * 0.82, this.resize());
+this.tSum = this.tN = 0;
+}
 drawPlayerWithPalette(t, e, i, s = !1) {
 const l = N[E(e, 0, N.length - 1)], o = F[E(i, 0, F.length - 1)], r = this.ctx, p = !this.P.ground, c = Math.min(1, Math.sin(Math.PI * this.P.grab) * 1.8), h = (p ? 5 : Math.sin(this.time * 7) * 1.5) + 18 * c, g = Math.sin(this.time * 11), P = Math.sin(this.time * 11 - 1.6);
 if (r.save(), r.translate(this.P.x, this.P.y - 45), r.rotate(this.P.rot), r.translate(0, 45), !t) {
@@ -2578,7 +2641,7 @@ if (l.aura && this.glow(6, -68 + h, 64, l.aura, "rgba(0,0,0,0)"), l.hatType === 
 const y = Math.sin(this.time * 8) * 6;
 this.curve([0, -76 + h, -24, -102 + h + y, -52, -96 + h - y, -66, -78 + h + y, -36, -76 + h, -14, -68 + h, 0, -68 + h], l.accent, 0, !0);
 }
-if (this.curve([6, -84 + h, -15, -98 + h + g * 7, -35, -72 + h - g * 9, -68, -91 + h + P * 9, -42, -70 + h - g * 5, -20, -86 + h + g * 5, 4, -76 + h], l.scarf, 0, !0), this.curve([2, -76 + h, -8, -86 + h, -15, -84 + h, -22, -83 + h, -30, -82 + h, -38, -89 + h, -47, -88 + h], l.ink, 7), this.curve([-4, -47 + h, -14, -48 + h, -28, -45, -25, -37, -23, -31, -19, -22, -22, -16], l.ink, 10), this.curve([1, -47 + h, 10, -48 + h, 28, -46, 26, -36, 25, -30, 18, -24, 20, -16], l.ink, 11), this.curve([-28, -16, -24, -21, -18, -20, -15, -15], l.ink, 6), this.curve([14, -16, 19, -21, 26, -20, 29, -15], l.ink, 6), this.curve([-11, -47 + h, -10, -62 + h, -4, -76 + h, 3, -83 + h, 9, -84 + h, 16, -79 + h, 15, -74 + h, 11, -66 + h, 7, -54 + h, 7, -45 + h, 2, -41 + h, -7, -42 + h, -11, -47 + h], l.ink, 0, !0), this.curve([8, -82 + h, -4, -87 + h, -10, -74 + h, -15, -62 + h, -20, -54 + h, -30, -55 + h + g * 5, -39, -49 + h + P * 8, -28, -44 + h, -12, -45 + h + g * 3, -4, -50 + h, 0, -62 + h, 2, -72 + h, 8, -82 + h], l.tunic, 0, !0), this.curve([13, -80 + h, 18, -72 + h, 14, -62 + h, 11, -53 + h, 9, -60 + h, 7, -70 + h, 9, -78 + h], l.tunic, 0, !0), s) {
+if (this.curve([6, -84 + h, -15, -98 + h + g * 7, -35, -72 + h - g * 9, -68, -91 + h + P * 9, -42, -70 + h - g * 5, -20, -86 + h + g * 5, 4, -76 + h], l.scarf, 0, !0), this.curve([2, -76 + h, -8, -86 + h, -15, -84 + h, -22, -83 + h, -30, -82 + h, -38, -89 + h, -47, -88 + h], l.ink, 7), this.curve([-4, -47 + h, -14, -48 + h, -28, -45, -25, -37, -23, -31, -19, -22, -22, -16], l.ink, 10), this.curve([1, -47 + h, 10, -48 + h, 28, -46, 26, -36, 25, -30, 18, -24, 20, -16], l.ink, 11), this.curve([-28, -16, -24, -21, -18, -20, -15, -15], l.ink, 6), this.curve([14, -16, 19, -21, 26, -20, 29, -15], l.ink, 6), this.curve([-11, -47 + h, -10, -62 + h, -4, -76 + h, 3, -83 + h, 9, -84 + h, 16, -79 + h, 15, -74 + h, 11, -66 + h, 7, -54 + h, 7, -45 + h, 2, -41 + h, -7, -42 + h, -11, -47 + h], l.ink, 0, !0), this.curve([8, -82 + h, -4, -87 + h, -10, -74 + h, -15, -62 + h, -20, -54 + h, -30, -55 + h + g * 5, -39, -49 + h + P * 8, -28, -44 + h, -12, -45 + h + g * 3, -4, -50 + h, 0, -62 + h, 2, -72 + h, 8, -82 + h], l.tunic, 0, !0), this.curve([13, -80 + h, 18, -72 + h, 14, -62 + h, 11, -53 + h, 9, -60 + h, 7, -70 + h, 9, -78 + h], l.tunic, 0, !0), this.dress(l, E(e, 0, N.length - 1), h), s) {
 const y = Math.sin(this.time * 10) * 10;
 this.curve([9, -76 + h, 18, -92 + h, 24, -108 + h, 26 + y * 0.4, -122 + h, 26 + y * 0.5, -126 + h, 27 + y * 0.6, -130 + h, 28 + y * 0.6, -132 + h], l.ink, 7);
 } else {
@@ -2587,7 +2650,7 @@ this.curve(A.map((H, D) => H + (y[D] - H) * c), l.ink, 7);
 }
 this.curve([9, -76 + h, 13, -77 + h, 18, -72 + h, 22, -69 + h], l.tunic, 10), l.hatType >= 3 && this.curve([3, -82 + h, 7, -73 + h, 14, -72 + h, 18, -80 + h], l.accent, 4), this.dot(13, -94 + h, 10.5, l.skin), this.curve([24, -96 + h, 23, -111 + h, 6, -111 + h, 2, -103 + h, -4, -104 + h, -9, -99 + h + g * 3, -15, -99 + h + g * 4, -8, -95 + h, -4, -94 + h, -10, -88 + h + P * 3, -3, -90 + h, 1, -88 + h, 5, -85 + h, 6, -92 + h, 7, -99 + h, 14, -96 + h, 18, -103 + h, 19, -98 + h, 21, -96 + h, 24, -96 + h], l.ink, 0, !0);
 }
-r.save(), r.translate(0, -10 + 13 * Math.sin(Math.PI * this.P.kick)), r.scale(1, Math.cos(K * this.P.kick)), r.translate(0, 10), this.curve([-42, -17, -34, -6, -26, -10, 0, -10, 26, -10, 34, -6, 43, -17], o.deck, 5), [-25, 25].forEach((y) => {
+r.save(), r.translate(0, -10 + 13 * Math.sin(Math.PI * this.P.kick)), r.scale(1, Math.cos(K * this.P.kick)), r.translate(0, 10), this.curve([-42, -17, -34, -6, -26, -10, 0, -10, 26, -10, 34, -6, 43, -17], o.deck, 7), this.decorateBoard(o, E(i, 0, F.length - 1)), [-25, 25].forEach((y) => {
 this.dot(y, -4, 4.5, l.ink), this.dot(y, -4, 1.6, o.trim);
 }), r.restore(), t || (this.curve([15, -105 + h, 22, -103 + h, 25, -96 + h, 23, -90 + h], "#ffc27a", 1.5), r.save(), r.translate(0, h), this.drawHat(l), r.restore()), r.restore();
 }
@@ -2767,7 +2830,7 @@ M += '<button class="scard' + (gt ? " sel" : "") + '" data-act="pick" data-k="' 
 const b = n ? '<button class="buy-btn buy-eq" disabled>مُجهّز حالياً</button>' : a ? '<button class="buy-btn buy-go" data-act="buy">تجهيز</button>' : l.s >= f.price ? '<button class="buy-btn buy-go" data-act="buy">شراء (' + $(f.price) + ")</button>" : '<button class="buy-btn buy-no" disabled>تحتاج ' + $(f.price - l.s) + " نجمة</button>";
 k += '<div class="shop"><div class="shop-cat"><div class="shop-head"><div class="inl" style="gap:10px"><h2>المتجر</h2><span class="inl gold">' + O.star + $(l.s) + '</span></div><div class="inl" style="gap:8px"><div class="seg"><button class="seg-b' + (p === "c" ? " on" : "") + '" data-act="tab" data-t="c">الأزياء</button><button class="seg-b' + (p === "b" ? " on" : "") + '" data-act="tab" data-t="b">الألواح</button></div><button class="pill-btn sm" data-act="menu">رجوع</button></div></div><div class="shop-grid scroll">' + M + '</div></div><div class="shop-stage"><div class="shop-info"><div class="shop-title"><h3>' + Z(f.name) + '</h3><span class="tier" style="color:' + u + '">' + Z(f.tier || "عادي") + "</span></div>" + b + "</div></div></div>";
 } else o === "settings" ? k += '<div class="modal-bg"><div class="modal modal-sm"><h2>الإعدادات</h2><div class="v-stack"><button class="a-btn" data-act="mute">' + (y.muted ? O.volOff : O.volOn) + " الصوت والمؤثرات: " + (y.muted ? "إيقاف" : "تشغيل") + '</button><p class="lbl">وضع الشاشة</p><button class="a-btn ' + (l.mode === "landscape" ? "prim" : "") + '" data-act="orient" data-m="landscape">بالعرض (Landscape)</button><button class="a-btn ' + (l.mode === "portrait" ? "prim" : "") + '" data-act="orient" data-m="portrait">بالطول (Portrait)</button><button class="a-btn dim-b" data-act="' + (r ? "back-pause" : "menu") + '" style="margin-top:8px">رجوع</button></div></div></div>' : o === "pause" ? k += '<div class="modal-bg soft"><div class="modal modal-sm"><h2 class="gold">إيقاف مؤقت</h2><div class="v-stack"><button class="a-btn prim" data-act="resume">متابعة</button><button class="a-btn" data-act="play" data-lv="' + T.getCurrentLevel() + '">إعادة المحاولة</button><button class="a-btn" data-act="settings-p">الإعدادات</button><button class="a-btn dim-b" data-act="home">القائمة الرئيسية</button></div></div></div>' : o === "win" && g ? k += '<div class="win-wrap"><div class="win-bar"><div class="win-txt"><div class="win-t">' + Z(y.endTitle) + '</div><div class="win-s">' + Z(y.endSub) + '</div></div><div class="win-acts">' + (y.canNextLevel ? '<button class="w-next" data-act="play" data-lv="' + (T.getCurrentLevel() + 1) + '">المرحلة التالية</button>' : "") + '<button class="w-ico" data-act="play" data-lv="' + T.getCurrentLevel() + '" aria-label="إعادة">' + O.redo + '</button><button class="w-menu" data-act="home">القائمة</button></div></div></div>' : o === "over" && h && (k += '<div class="modal-bg soft"><div class="modal modal-sm"><h2 class="gold">' + Z(y.endTitle) + '</h2><p class="over-s">' + Z(y.endSub) + '</p><div class="v-stack" style="margin-top:16px"><button class="a-btn prim" data-act="play" data-lv="' + T.getCurrentLevel() + '">العب من جديد</button><button class="a-btn" data-act="home">القائمة الرئيسية</button></div></div></div>');
-i.innerHTML = k, A = document.getElementById("hScore"), H = document.getElementById("hStars"), D = document.getElementById("hCombo"), C = document.getElementById("hRight"), W = document.getElementById("hPop"), Y();
+egSwap(i, k), A = document.getElementById("hScore"), H = document.getElementById("hStars"), D = document.getElementById("hCombo"), C = document.getElementById("hRight"), W = document.getElementById("hPop"), Y();
 }
 const T = new Ht(
 e,
@@ -2845,6 +2908,7 @@ button.eg-cup{width:100%;min-height:42px;padding:9px 18px;font-size:14px;font-we
 .eg-card{width:min(340px,90%);max-height:94%;overflow:auto;border-radius:20px;padding:16px;text-align:center}
 .eg-card h3{margin:0 0 10px;color:#ffd574}.eg-card input{width:100%;box-sizing:border-box;padding:10px;border-radius:12px;border:1px solid #ffd574;background:#1d0f2b;color:#fff;text-align:center;font-size:16px;user-select:text;-webkit-user-select:text}
 .eg-card button{margin-top:10px;width:100%;padding:9px;border:0;border-radius:12px;background:linear-gradient(90deg,#f08a3c,#ffd97a);color:#2a1230;font-weight:700;font-size:15px}
+.eg-card{touch-action:pan-y;overscroll-behavior:contain}
 .eg-row{display:flex;justify-content:space-between;padding:3px 8px;font-size:14px}.eg-me{color:#ffd23f;font-weight:800;background:rgba(255,210,63,.12);border-radius:8px}
 </style>
 <script type="module">
@@ -2858,7 +2922,7 @@ let name = get("egName"), F, db, offset = 0, loading = false, last = "";
 const stage = document.getElementById("stage"), ui = document.getElementById("ui");
 const el = (tag, cls, text, parent) => { const n = document.createElement(tag); n.className = cls; n.textContent = text; parent && parent.appendChild(n); return n; };
 // keep touches and keys inside our windows away from the game controls
-const guard = (n) => ["pointerdown","pointerup","click","touchstart","keydown","keyup"].forEach((t) => n.addEventListener(t, (e) => e.stopPropagation()));
+const guard = (n) => ["pointerdown","pointerup","click","touchstart","touchmove","keydown","keyup"].forEach((t) => n.addEventListener(t, (e) => e.stopPropagation()));
 
 const badge = el("span", "eg-glass", "⚪ غير متصل");
 const cup = el("button", "eg-glass eg-cup", "🏆 لوحة المتصدرين"); cup.type = "button"; cup.title = "لوحة المتصدرين"; guard(cup); cup.onclick = () => board();
@@ -2883,24 +2947,33 @@ function askName() {
   ok.onclick = () => { const v = input.value.trim(); if (!v) return input.focus(); name = v; put("egName", v); put("egJoined", String(Date.now())); back.remove(); sync(); };
   input.onkeydown = (e) => { if (e.key === "Enter") ok.click(); };
 }
+let syncError = "";
 function sync() {
-  if (!db || !name) return;
-  F.setDoc(F.doc(db, "players", id), { name, joinedAt: F.Timestamp.fromMillis(+get("egJoined") || Date.now()), highScore: Math.floor(+get("sandBest") || 0), lastSeen: F.serverTimestamp() }, { merge: true }).catch(() => {});
+  if (!db || !name) return Promise.resolve();
+  return F.setDoc(F.doc(db, "players", id), { name, joinedAt: F.Timestamp.fromMillis(+get("egJoined") || Date.now()), highScore: Math.floor(+get("sandBest") || 0), lastSeen: F.serverTimestamp() }, { merge: true })
+    .then(() => { syncError = ""; }).catch((e) => { syncError = e.code || "error"; console.warn("score sync", e); });
 }
 let open;
 async function board() {
   open && open.remove();
-  const { back, card } = modal("🏆 أفضل 10 لاعبين"); open = back;
+  const { back, card } = modal("🏆 لوحة المتصدرين"); open = back;
   const list = el("div", "", "جارٍ التحميل…", card);
   el("button", "", "إغلاق", card).onclick = () => back.remove();
   if (!db) return void (list.textContent = "لوحة المتصدرين محتاجة إنترنت");
   try {
-    const snap = await F.getDocs(F.query(F.collection(db, "players"), F.orderBy("highScore", "desc"), F.limit(10)));
+    await Promise.race([sync(), new Promise((r) => setTimeout(r, 2000))]);
+    const q = F.query(F.collection(db, "players"), F.orderBy("highScore", "desc"), F.limit(200));
+    let snap, offlineCode = "";
+    try { snap = await F.getDocsFromServer(q); }
+    catch (e) { if (e.code === "permission-denied") throw e; offlineCode = e.code || "error"; snap = await F.getDocsFromCache(q); }
     list.textContent = snap.empty ? "لا توجد نتائج لسه" : "";
     let i = 0;
     snap.forEach((d) => { const r = el("div", "eg-row" + (d.id === id ? " eg-me" : ""), "", list); el("span", "", ++i + ". " + d.data().name, r); el("span", "", String(d.data().highScore), r); });
-    if (snap.metadata.fromCache) el("small", "", "نسخة محفوظة (بدون إنترنت)", list);
-  } catch { list.textContent = "تعذّر تحميل القائمة"; }
+    if (offlineCode) el("small", "", "مفيش اتصال بقاعدة البيانات (" + offlineCode + ")، دي النتائج المحفوظة على جهازك بس", list);
+    if (syncError) el("small", "", " السكور بتاعك متسجلش (" + syncError + ")", list);
+  } catch (e) {
+    list.textContent = e.code === "permission-denied" ? "Firebase رافض الطلب: انشر قواعد firestore.rules" : "تعذّر تحميل القائمة (" + (e.code || "error") + ")";
+  }
 }
 async function beat() {
   if (!db || document.hidden) return;
@@ -2926,7 +2999,7 @@ async function connect() {
 }
 addEventListener("eg-hud", (e) => {
   if (e.detail === last) return; last = e.detail;
-  if (last === "over" || last === "win") setTimeout(() => { sync(); if (last === "over") board(); }, 700);
+  if (last === "over" || last === "win") setTimeout(sync, 700);
   if (last === "play") open && open.remove();
 });
 addEventListener("online", () => { connect().then(() => { sync(); beat(); }); });
